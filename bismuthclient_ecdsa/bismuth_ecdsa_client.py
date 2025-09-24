@@ -195,13 +195,13 @@ class BismuthClientECDSA:
                 self.app_log.error("Failed to sign transaction")
                 return None
 
-            # Get public key and encode it
-            public_key = self._wallet.get_public_key()
-            if not public_key:
-                self.app_log.error("Failed to get public key from wallet")
+            # Get public key for transaction submission (compressed format to match address)
+            public_key_bytes = self._wallet.get_public_key_bytes()
+            if not public_key_bytes:
+                self.app_log.error("Failed to get public key bytes from wallet")
                 return None
 
-            public_key_encoded = base64.b64encode(public_key.encode('utf-8')).decode('utf-8')
+            public_key_encoded = base64.b64encode(public_key_bytes).decode('utf-8')
 
             # Create transaction ID from signature
             txid = signature[:56]
@@ -221,10 +221,24 @@ class BismuthClientECDSA:
             # Submit transaction
             reply = self.command('mpinsert', [tx_submit])
 
-            if reply and reply != "Transaction rejected":
-                if self.verbose:
-                    self.app_log.info(f"Transaction sent successfully: {txid}")
-                return txid
+            if self.verbose:
+                self.app_log.info(f"Network response: {reply}")
+
+            # Check for success
+            if reply and isinstance(reply, list):
+                success_indicators = ['Success', 'success', 'Mempool merging started']
+                error_indicators = ['Signature did not match', 'wrong address', 'rejected']
+
+                has_success = any(indicator in str(item) for item in reply for indicator in success_indicators)
+                has_error = any(indicator in str(item) for item in reply for indicator in error_indicators)
+
+                if has_success and not has_error:
+                    if self.verbose:
+                        self.app_log.info(f"Transaction sent successfully: {txid}")
+                    return txid
+                else:
+                    self.app_log.error(f"Transaction rejected by network: {reply}")
+                    return None
             else:
                 self.app_log.error(f"Transaction rejected by network: {reply}")
                 return None
@@ -251,7 +265,13 @@ class BismuthClientECDSA:
 
         try:
             result = self.command('balanceget', [address])
-            return float(result) if result is not None else 0.0
+            if result is not None:
+                # Handle both list and direct string responses
+                if isinstance(result, list) and len(result) > 0:
+                    return float(result[0])
+                elif isinstance(result, (str, int, float)):
+                    return float(result)
+            return 0.0
         except Exception as e:
             if self.verbose:
                 self.app_log.error(f"Balance query error: {e}")

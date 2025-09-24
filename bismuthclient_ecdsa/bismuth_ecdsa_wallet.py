@@ -310,6 +310,28 @@ class BismuthECDSAWallet:
         """
         return self._public_key if self._loaded and not self._encrypted else None
 
+    def get_public_key_bytes(self) -> Optional[bytes]:
+        """
+        Get the wallet's public key in compressed bytes format for transaction submission.
+
+        Returns:
+            bytes: Compressed public key bytes (33 bytes), or None if not loaded or encrypted
+        """
+        if not self._loaded or self._encrypted or not self._private_key:
+            return None
+
+        try:
+            from polysign.signer_ecdsa import SignerECDSA
+            # Create signer using the same method as working code
+            signer = SignerECDSA()
+            signer.from_seed(self._private_key)
+            # Return compressed public key for transaction submission (to match compressed addresses)
+            return signer._key.public_key.format(compressed=True)
+        except Exception as e:
+            if self.verbose:
+                print(f"Error getting public key bytes: {e}")
+            return None
+
     def is_loaded(self) -> bool:
         """
         Check if wallet is loaded.

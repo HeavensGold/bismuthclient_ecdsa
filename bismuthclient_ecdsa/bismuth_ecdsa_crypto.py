@@ -11,8 +11,7 @@ This module provides ECDSA-specific cryptographic operations including:
 import base64
 import hashlib
 from typing import Tuple, Union, Optional
-from polysign.signer import SignerType, SignerSubType
-from polysign.signerfactory import SignerFactory
+from polysign.signer_ecdsa import SignerECDSA
 from .bismuth_address import BismuthAddress
 
 
@@ -44,9 +43,9 @@ class BismuthECDSACrypto:
         Returns:
             Signer object from polysign
         """
-        signer_type = SignerType.ECDSA
-        subtype = SignerSubType.MAINNET_REGULAR
-        return SignerFactory.from_private_key(private_key_hex, signer_type, subtype=subtype)
+        signer = SignerECDSA()
+        signer.from_seed(private_key_hex)
+        return signer
 
     @staticmethod
     def format_transaction(timestamp: float, address: str, recipient: str,

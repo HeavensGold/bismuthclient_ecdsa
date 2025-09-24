@@ -1,3 +1,14 @@
+#Documents
+BismuthClient_Transaction_Guide.md
+CLAUDE.md
+
+#Test and Debug
+test_*.py
+debug_*.py
+send_*.py
+check_*.py
+retry_*.py
+
 # Python
 __pycache__/
 *.py[cod]
